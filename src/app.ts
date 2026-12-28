@@ -2,13 +2,18 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
-import { trustedOrigins } from "./config/env.ts";
+import { env, trustedOrigins } from "./config/env.ts";
 import type { EcoCycleAuth } from "./lib/auth.ts";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.ts";
 import apiRouter from "./routes/index.ts";
 
 export function createApp(auth: EcoCycleAuth): Express {
   const app: Express = express();
+
+  if (env.NODE_ENV === "production") {
+    // Ensure express-rate-limit and request metadata read client IP behind reverse proxies.
+    app.set("trust proxy", 1);
+  }
 
   app.use(helmet());
   app.use(

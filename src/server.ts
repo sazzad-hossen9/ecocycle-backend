@@ -6,13 +6,30 @@ import {
 } from "./config/db.ts";
 import { env, sslcommerzGatewayMode } from "./config/env.ts";
 import { initAuth } from "./lib/auth.ts";
+import { ServiceAreaModel } from "./modules/area/area.model.ts";
+import { WasteCategoryModel } from "./modules/category/category.model.ts";
+import { CollectionRequestModel } from "./modules/collection-request/collection-request.model.ts";
+import { NotificationModel } from "./modules/notification/notification.model.ts";
+import { PaymentModel } from "./modules/payment/payment.model.ts";
+import { RecyclingRecordModel } from "./modules/recycling/recycling.model.ts";
+import { RecyclingCenterModel } from "./modules/recycling-center/recycling-center.model.ts";
 import { UserModel } from "./modules/user/user.model.ts";
 
 async function startServer(): Promise<void> {
   let auth;
   try {
     const { db, client } = await connectToDatabase();
-    await UserModel.init();
+    // Ensure all collections and indexes (including partial unique payment indexes) exist before traffic.
+    await Promise.all([
+      UserModel.init(),
+      WasteCategoryModel.init(),
+      ServiceAreaModel.init(),
+      RecyclingCenterModel.init(),
+      CollectionRequestModel.init(),
+      RecyclingRecordModel.init(),
+      PaymentModel.init(),
+      NotificationModel.init(),
+    ]);
     auth = initAuth(db, client);
     console.log(
       `Connected to MongoDB Atlas (database: ${env.MONGODB_DB_NAME}).`

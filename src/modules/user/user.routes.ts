@@ -5,6 +5,7 @@ import { verifyJwt } from "../../middleware/verify-jwt.ts";
 import userController from "./user.controller.ts";
 import {
   createOperatorSchema,
+  updateOperatorSchema,
   updateProfileSchema,
 } from "./user.validation.ts";
 
@@ -20,11 +21,18 @@ userRouter.patch(
 
 export const adminOperatorRouter = Router();
 
-// Phase 1 trusted Operator creation & listing (full Operator CRUD comes in Phase 2).
 adminOperatorRouter.use(verifyJwt, requireRole("ADMIN"));
 adminOperatorRouter.get("/", userController.listOperators);
+adminOperatorRouter.get("/:id/stats", userController.getOperatorStats);
+adminOperatorRouter.get("/:id", userController.getOperator);
 adminOperatorRouter.post(
   "/",
   validateRequest(createOperatorSchema),
   userController.createOperator
 );
+adminOperatorRouter.patch(
+  "/:id",
+  validateRequest(updateOperatorSchema),
+  userController.updateOperator
+);
+adminOperatorRouter.delete("/:id", userController.deleteOperator);

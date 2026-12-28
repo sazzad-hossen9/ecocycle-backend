@@ -105,8 +105,36 @@ const envSchema = z
       .default("http://localhost:3000"),
     GOOGLE_CLIENT_ID: optionalNonEmptyString,
     GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
+    CLOUDINARY_CLOUD_NAME: optionalNonEmptyString,
+    CLOUDINARY_API_KEY: optionalNonEmptyString,
+    CLOUDINARY_API_SECRET: optionalNonEmptyString,
+    GEMINI_API_KEY: optionalNonEmptyString,
+    GEMINI_AI_MODEL: optionalNonEmptyString,
   })
   .superRefine((data, ctx) => {
+    if (Boolean(data.GEMINI_API_KEY) !== Boolean(data.GEMINI_AI_MODEL)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["GEMINI_API_KEY"],
+        message:
+          "GEMINI_API_KEY and GEMINI_AI_MODEL must both be set or both be empty",
+      });
+    }
+
+    const cloudinarySetCount = [
+      data.CLOUDINARY_CLOUD_NAME,
+      data.CLOUDINARY_API_KEY,
+      data.CLOUDINARY_API_SECRET,
+    ].filter(Boolean).length;
+    if (cloudinarySetCount > 0 && cloudinarySetCount < 3) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["CLOUDINARY_CLOUD_NAME"],
+        message:
+          "CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET must all be set or all be empty",
+      });
+    }
+
     if (Boolean(data.GOOGLE_CLIENT_ID) !== Boolean(data.GOOGLE_CLIENT_SECRET)) {
       ctx.addIssue({
         code: "custom",
@@ -185,4 +213,12 @@ export const trustedOrigins: string[] = env.BETTER_AUTH_TRUSTED_ORIGINS.split(",
   .filter(Boolean);
 export const isGoogleOAuthConfigured: boolean = Boolean(
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+);
+export const isCloudinaryConfigured: boolean = Boolean(
+  env.CLOUDINARY_CLOUD_NAME &&
+    env.CLOUDINARY_API_KEY &&
+    env.CLOUDINARY_API_SECRET
+);
+export const isGeminiConfigured: boolean = Boolean(
+  env.GEMINI_API_KEY && env.GEMINI_AI_MODEL
 );
