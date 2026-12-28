@@ -1,7 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Express } from "express";
 import { createApp } from "./app.ts";
-import { connectToDatabase, sanitizeErrorMessage } from "./config/db.ts";
+import {
+  connectToDatabase,
+  getDatabaseStatus,
+  sanitizeErrorMessage,
+} from "./config/db.ts";
 import { initAuth } from "./lib/auth.ts";
 import { ServiceAreaModel } from "./modules/area/area.model.ts";
 import { WasteCategoryModel } from "./modules/category/category.model.ts";
@@ -54,7 +58,15 @@ export default async function handler(
   let app: Express;
   try {
     app = await appPromise;
-  } catch {
+    // Re-establish the pooled Atlas connection if a thawed container dropped its socket.
+    if (getDatabaseStatus() !== "connected") {
+      await connectToDatabase();
+    }
+  } catch (err) {
+    console.error(
+      "Vercel serverless database readiness error:",
+      sanitizeErrorMessage(err)
+    );
     if (!res.headersSent) {
       res.statusCode = 500;
       res.setHeader("Content-Type", "application/json; charset=utf-8");
